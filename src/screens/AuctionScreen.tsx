@@ -125,7 +125,7 @@ export function AuctionScreen({
         </div>
       </div>
 
-      {error && <div className="inline-error" role="alert">{error}</div>}
+      {error && <div className="inline-error" role="alert"><span>{error}</span><button className="text-button" onClick={onRefresh} type="button">ПОВТОРИТЬ ЗАПРОС</button></div>}
       {loading && <div className="loading-line"><span className="status-dot" /> ЗАПРОС К АУКЦИОНУ…</div>}
       {!selectedItem && !loading && <div className="empty-state"><strong>НЕТ ВЫБРАННОГО ПРЕДМЕТА</strong><span>Введите название из справочника или точный ID предмета.</span></div>}
       {selectedItem && !loading && !error && visibleLots.length === 0 && (

@@ -51,6 +51,11 @@ async function fetchJson<T>(url: URL, headers: HeadersInit): Promise<T> {
   try {
     response = await fetch(url, { headers, signal: AbortSignal.timeout(12_000) });
   } catch (error) {
+    console.error('Stalzone upstream network failure:', {
+      host: url.host,
+      name: error instanceof Error ? error.name : 'unknown',
+      message: error instanceof Error ? error.message : 'unknown',
+    });
     throw new HttpError(502, 'STALZONE_UNAVAILABLE', error instanceof Error && error.name === 'TimeoutError' ? 'Stalzone API не ответил за 12 секунд.' : 'Не удалось связаться со Stalzone API.');
   }
   if (!response.ok) {
