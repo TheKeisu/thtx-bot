@@ -30,7 +30,9 @@ export function LotCard({ lot, item, onWatch }: LotCardProps) {
             <div className="lot-name">{item.name}</div>
             <div className="lot-meta"><span className="tabular">ID {item.id}</span><span>×{lot.amount}</span></div>
           </div>
-          {enhancement !== null && <span className="enhancement-badge tabular">+{enhancement}</span>}
+          <span className={`enhancement-badge tabular ${enhancement === null ? 'enhancement-unknown' : ''}`}>
+            {enhancement === null ? 'ЗАТОЧКА Н/Д' : `ЗАТОЧКА +${enhancement}`}
+          </span>
         </div>
         <div className="lot-values">
           <div className="lot-value">

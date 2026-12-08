@@ -29,15 +29,30 @@ export function searchItems(items: CatalogItem[], query: string, limit = 8): Cat
     .slice(0, limit);
 }
 
-function findEnhancement(value: unknown, depth = 0): number | null {
-  if (depth > 3 || value === null || typeof value !== 'object') return null;
-  const entries = Object.entries(value as Record<string, unknown>);
-  const likely = entries.find(([key, raw]) => /enhance|upgrade|refin|boost|точк|заточ|улучш/i.test(key)
-    && typeof raw === 'number' && Number.isFinite(raw));
-  if (likely && typeof likely[1] === 'number') return likely[1];
-  for (const [, child] of entries) {
-    const nested = findEnhancement(child, depth + 1);
-    if (nested !== null) return nested;
+const ENHANCEMENT_KEY = /enhance|upgrade|refin|boost|ptn|potential|potenc|точк|заточ|улучш/i;
+
+function parseEnhancement(value: unknown): number | null {
+  const parsed = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && /^\+?\d{1,2}$/.test(value.trim())
+      ? Number(value.trim().replace(/^\+/, ''))
+      : Number.NaN;
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 15 ? parsed : null;
+}
+
+function findEnhancement(value: unknown, depth = 0, insideEnhancementField = false): number | null {
+  if (depth > 5 || value === null || typeof value !== 'object') return null;
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    const isEnhancementField = insideEnhancementField
+      || (ENHANCEMENT_KEY.test(key) && !/attempt|compens/i.test(key));
+    if (isEnhancementField) {
+      const parsed = parseEnhancement(child);
+      if (parsed !== null) return parsed;
+    }
+    if (child !== null && typeof child === 'object') {
+      const nested = findEnhancement(child, depth + 1, isEnhancementField);
+      if (nested !== null) return nested;
+    }
   }
   return null;
 }

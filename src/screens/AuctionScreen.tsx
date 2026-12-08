@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AuctionLot, CatalogItem, EnhancementFilter, LotListing, LotSort } from '../types';
-import { searchItems, matchesEnhancement } from '../lib/catalog';
+import { searchItems, matchesEnhancement, lotEnhancement } from '../lib/catalog';
 import { LotCard } from '../components/LotCard';
 
 interface AuctionScreenProps {
@@ -22,10 +22,10 @@ interface AuctionScreenProps {
 
 const FILTERS: Array<{ label: string; value: EnhancementFilter }> = [
   { label: 'ВСЕ', value: 'all' },
-  { label: '+0', value: 0 },
-  { label: '+5', value: 5 },
-  { label: '+10', value: 10 },
-  { label: '+15', value: 15 },
+  ...Array.from({ length: 15 }, (_, index) => {
+    const level = index + 1;
+    return { label: `+${level}`, value: level };
+  }),
 ];
 
 const SORTS: Array<{ label: string; value: LotSort }> = [
@@ -41,6 +41,14 @@ export function AuctionScreen({
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const matches = useMemo(() => searchItems(catalog, query), [catalog, query]);
+  const enhancementCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const lot of listing?.lots ?? []) {
+      const level = lotEnhancement(lot);
+      if (level !== null) counts.set(level, (counts.get(level) ?? 0) + 1);
+    }
+    return counts;
+  }, [listing]);
   const visibleLots = useMemo(() => {
     const source = listing?.lots ?? [];
     const filtered = source.filter((lot) => matchesEnhancement(lot, enhancement === 'all' ? 'all' : enhancement));
@@ -108,12 +116,24 @@ export function AuctionScreen({
       </div>
 
       <div className="filter-section">
-        <div className="filter-heading"><span className="micro-label">ЗАТОЧКА</span><span className="micro-label">{listing ? `${listing.total} ЛОТОВ` : '—'}</span></div>
-        <div className="chip-row">
+        <div className="filter-heading"><span className="micro-label">ФИЛЬТР ПО ЗАТОЧКЕ</span><span className="micro-label">{listing ? `${visibleLots.length} В ВЫДАЧЕ` : '—'}</span></div>
+        <div className="enhancement-filter-row">
           {FILTERS.map((filter) => (
-            <button aria-pressed={enhancement === filter.value} className={`filter-chip ${enhancement === filter.value ? 'is-active' : ''}`} key={filter.label} onClick={() => setEnhancement(filter.value)} type="button">{filter.label}</button>
+            <button
+              aria-label={filter.value === 'all' ? 'Показать все уровни заточки' : `Заточка плюс ${filter.value}: ${enhancementCounts.get(filter.value) ?? 0} лотов`}
+              aria-pressed={enhancement === filter.value}
+              className={`enhancement-filter ${enhancement === filter.value ? 'is-active' : ''}`}
+              key={filter.label}
+              onClick={() => setEnhancement(filter.value)}
+              title={filter.value === 'all' ? 'Все уровни' : `${enhancementCounts.get(filter.value) ?? 0} в загруженных лотах`}
+              type="button"
+            >
+              <span>{filter.label}</span>
+              {filter.value !== 'all' && <small>{enhancementCounts.get(filter.value) ?? 0}</small>}
+            </button>
           ))}
         </div>
+        <p className="enhancement-note">УРОВНИ +1—+15 · ЧИСЛО НА КНОПКЕ — СКОЛЬКО ЛОТОВ НАЙДЕНО В ТЕКУЩЕЙ ЗАГРУЗКЕ</p>
       </div>
 
       <div className="filter-section sort-section">

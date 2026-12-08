@@ -1,6 +1,6 @@
 export type Region = 'RU' | 'EU' | 'NA' | 'SEA';
 export type AppTab = 'auction' | 'clans' | 'history' | 'profile';
-export type EnhancementFilter = 'all' | 0 | 5 | 10 | 15;
+export type EnhancementFilter = 'all' | number;
 export type LotSort = 'buyout' | 'bid' | 'time';
 
 export interface TelegramIdentity {
