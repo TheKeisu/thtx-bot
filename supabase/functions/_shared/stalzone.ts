@@ -20,11 +20,21 @@ function apiBase(): string {
 }
 
 function appAuthHeaders(): HeadersInit {
-  const accessToken = Deno.env.get('STALZONE_APP_ACCESS_TOKEN');
-  if (accessToken) return { Authorization: `Bearer ${accessToken}` };
-  const clientId = Deno.env.get('STALZONE_CLIENT_ID');
-  const clientSecret = Deno.env.get('STALZONE_CLIENT_SECRET');
-  if (clientId && clientSecret) return { 'Client-Id': clientId, 'Client-Secret': clientSecret };
+  const accessToken = Deno.env.get('STALZONE_APP_ACCESS_TOKEN')?.trim();
+  if (accessToken) {
+    if (/[\r\n]/.test(accessToken)) {
+      throw new HttpError(503, 'STALZONE_AUTH_CONFIG_INVALID', 'STALZONE_APP_ACCESS_TOKEN содержит перенос строки. Сохраните значение без пробелов и переносов.');
+    }
+    return { Authorization: `Bearer ${accessToken}` };
+  }
+  const clientId = Deno.env.get('STALZONE_CLIENT_ID')?.trim();
+  const clientSecret = Deno.env.get('STALZONE_CLIENT_SECRET')?.trim();
+  if (clientId && clientSecret) {
+    if (/[\r\n]/.test(clientId) || /[\r\n]/.test(clientSecret)) {
+      throw new HttpError(503, 'STALZONE_AUTH_CONFIG_INVALID', 'STALZONE_CLIENT_ID или STALZONE_CLIENT_SECRET содержит перенос строки. Сохраните значение без пробелов и переносов.');
+    }
+    return { 'Client-Id': clientId, 'Client-Secret': clientSecret };
+  }
   throw new HttpError(503, 'STALZONE_AUTH_NOT_CONFIGURED', 'Настройте STALZONE_APP_ACCESS_TOKEN или пару STALZONE_CLIENT_ID / STALZONE_CLIENT_SECRET в Supabase Secrets.');
 }
 
