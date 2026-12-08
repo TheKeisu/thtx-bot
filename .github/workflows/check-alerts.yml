@@ -1,0 +1,33 @@
+name: Check auction price alerts
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-alert-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Process due price alerts
+        env:
+          FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          ALERT_WORKER_SECRET: ${{ secrets.ALERT_WORKER_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$FUNCTIONS_URL"
+          test -n "$ALERT_WORKER_SECRET"
+          curl --fail --silent --show-error \
+            --max-time 90 \
+            -X POST "$FUNCTIONS_URL/bot-webhook" \
+            -H "Content-Type: application/json" \
+            -H "x-alert-worker-secret: $ALERT_WORKER_SECRET" \
+            --data '{"job":"check_alerts"}'

@@ -1,0 +1,29 @@
+name: Keep Supabase active
+
+on:
+  schedule:
+    - cron: '0 3 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Write a protected heartbeat row
+        env:
+          FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          KEEP_ALIVE_SECRET: ${{ secrets.KEEP_ALIVE_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$FUNCTIONS_URL"
+          test -n "$KEEP_ALIVE_SECRET"
+          curl --fail --silent --show-error \
+            --max-time 30 \
+            -X POST "$FUNCTIONS_URL/keep-alive" \
+            -H "Content-Type: application/json" \
+            -H "x-keep-alive-secret: $KEEP_ALIVE_SECRET" \
+            --data '{}'

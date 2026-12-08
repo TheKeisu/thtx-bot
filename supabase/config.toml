@@ -1,0 +1,13 @@
+project_id = "stalzone-tma"
+
+[functions.auth-tg]
+verify_jwt = false
+
+[functions.stalzone-proxy]
+verify_jwt = false
+
+[functions.bot-webhook]
+verify_jwt = false
+
+[functions.keep-alive]
+verify_jwt = false
